@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 /// Bounding boxes of every stroke, so hit tests skip far-away ink cheaply. Rebuild it
 /// whenever the document changes (commit, erase, undo).
@@ -102,16 +103,15 @@ extension InkDocument {
     }
 }
 
-/// G29: fills the inside of a closed stroke. The outline is resampled to at most
-/// `maxPoints` and triangulated by ear clipping; a self-intersecting outline falls
-/// back to a fan from its centroid.
+/// G29: fills the inside of a closed stroke. Only the loop is filled: an overshoot
+/// past the start (or a lead-in before it) is cut off, so the outline doesn't cross
+/// itself. The loop is thinned to evenly spaced points (dropping the near-duplicate
+/// samples of slow finger movement) and triangulated by ear clipping; an outline that
+/// still crosses itself falls back to a fan from its centroid.
 public enum FillTessellator {
     public static func append(_ outline: [InkPoint], alpha: Float, maxPoints: Int = 96, tint: Float = 0,
                               into out: inout [InkVertex]) {
-        guard outline.count >= 3 else { return }
-        let step = max(1, outline.count / maxPoints)
-        var poly: [SIMD2<Float>] = stride(from: 0, to: outline.count, by: step).map { SIMD2(outline[$0].x, outline[$0].y) }
-        if poly.count >= 2, hypot(poly[0].x - poly[poly.count - 1].x, poly[0].y - poly[poly.count - 1].y) < 1e-6 { poly.removeLast() }
+        let poly = polygon(outline, maxPoints: maxPoints)
         guard poly.count >= 3 else { return }
         func v(_ p: SIMD2<Float>) -> InkVertex { InkVertex(x: p.x, y: p.y, u: 0, coreFrac: 1, alpha: alpha, along: 0, halfWidth: 1, tint: tint) }
         if let tris = earClip(poly) {
@@ -120,6 +120,35 @@ public enum FillTessellator {
             let c = poly.reduce(SIMD2<Float>(0, 0), +) / Float(poly.count)
             for k in 0..<poly.count { out.append(v(c)); out.append(v(poly[k])); out.append(v(poly[(k + 1) % poly.count])) }
         }
+    }
+
+    /// The closed loop of `outline` as a clean polygon (see the type's comment).
+    static func polygon(_ outline: [InkPoint], maxPoints: Int) -> [SIMD2<Float>] {
+        let pts = outline.map { SIMD2($0.x, $0.y) }
+        let n = pts.count
+        guard n >= 3 else { return [] }
+        // Tightest closure between the first and last 35% of the outline.
+        let head = max(1, Int(Float(n) * 0.35)), step = max(1, head / 120)
+        var best = Float.greatestFiniteMagnitude, bi = 0, bj = n - 1
+        var i = 0
+        while i < head {
+            var j = n - 1
+            while j >= n - head && j > i {
+                let d = simd_distance(pts[i], pts[j])
+                if d < best { best = d; bi = i; bj = j }
+                j -= step
+            }
+            i += step
+        }
+        guard bj > bi + 2 else { return [] }
+        let loop = Array(pts[bi...bj])
+        var perimeter: Float = 0
+        for k in 1..<loop.count { perimeter += simd_distance(loop[k], loop[k - 1]) }
+        let spacing = perimeter / Float(maxPoints)
+        var poly: [SIMD2<Float>] = [loop[0]]
+        for q in loop.dropFirst() where simd_distance(q, poly[poly.count - 1]) >= spacing { poly.append(q) }
+        while poly.count > 3, simd_distance(poly[0], poly[poly.count - 1]) < spacing { poly.removeLast() }
+        return poly
     }
 
     /// Ear clipping for a simple polygon. Returns nil if it gets stuck (self-intersecting).

@@ -105,13 +105,15 @@ final class CloseShapeRecognizer: StrokeShapeRecognizer {
     init() { super.init(.g29) }
     override func classify(_ i: Int, _ s: EngineState, _ sh: ShapeInfo) -> GestureEvent? {
         let c = s.config
-        guard sh.count >= 10, sh.length >= c.closeShapeMinLength,
-              sh.closeGap <= max(c.closeShapeMaxGap, sh.length * 0.05),
-              sh.area >= c.closeShapeMinArea,
+        // The loop may close anywhere near the ends: overshooting the start, or
+        // crossing over it, still counts (fingers rarely land exactly on the start).
+        guard sh.count >= 10, sh.loopLength >= c.closeShapeMinLength,
+              sh.loopGap <= max(c.closeShapeMaxGap, sh.loopLength * 0.05),
+              sh.loopArea >= c.closeShapeMinArea,
               !sh.isCircle(c), sh.spiralDirection(c) == 0 else { return nil }
         let speed = sh.duration > 0 ? sh.length / Float(sh.duration) : 0
-        return s.event(id, .fired, i, magnitude: sh.area, speed: speed,
-                       size: sh.area.squareRoot(), originX: sh.cx, originY: sh.cy)
+        return s.event(id, .fired, i, magnitude: sh.loopArea, speed: speed,
+                       size: sh.loopArea.squareRoot(), originX: sh.cx, originY: sh.cy)
     }
 
     // G29 is listed with the contextual gestures but is classified with the shapes,

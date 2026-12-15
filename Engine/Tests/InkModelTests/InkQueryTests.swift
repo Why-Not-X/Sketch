@@ -64,4 +64,44 @@ final class InkQueryTests: XCTestCase {
         d.erase(x: 0.5, y: 0, radius: 0.05, erased: &erased)
         XCTAssertTrue(d.strokes.allSatisfy { !$0.filled })
     }
+
+    /// Total area of the triangles the fill produced.
+    private func fillArea(_ pts: [(Float, Float)]) -> Float {
+        let outline = pts.map { InkPoint(x: $0.0, y: $0.1, t: 0, width: 0.01) }
+        var v: [InkVertex] = []
+        FillTessellator.append(outline, alpha: 1, into: &v)
+        var area: Float = 0
+        for t in stride(from: 0, to: v.count, by: 3) {
+            let a = v[t], b = v[t + 1], c = v[t + 2]
+            area += abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2
+        }
+        return area
+    }
+
+    /// A densely sampled hand-drawn path through the corners.
+    private func dense(_ corners: [(Float, Float)], per: Int = 40) -> [(Float, Float)] {
+        var out: [(Float, Float)] = []
+        for k in 1..<corners.count {
+            let a = corners[k - 1], b = corners[k]
+            for s in 0..<per {
+                let f = Float(s) / Float(per)
+                out.append((a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f))
+                out.append((a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f))   // slow-finger duplicates
+            }
+        }
+        out.append(corners[corners.count - 1])
+        return out
+    }
+
+    func testFillCutsOffOvershootSoCornersStayClean() {
+        // An L-shaped (concave) outline that overshoots past its start: the fill must
+        // cover exactly the L, with no spikes from a centroid fan.
+        let l: [(Float, Float)] = [(0.1, 0.1), (0.5, 0.1), (0.5, 0.3), (0.3, 0.3), (0.3, 0.5), (0.1, 0.5), (0.1, 0.1), (0.25, 0.1)]
+        XCTAssertEqual(fillArea(dense(l)), 0.12, accuracy: 0.004)
+    }
+
+    func testFillOfPlainClosedSquare() {
+        let sq: [(Float, Float)] = [(0.1, 0.1), (0.3, 0.1), (0.3, 0.3), (0.1, 0.3), (0.1, 0.1)]
+        XCTAssertEqual(fillArea(dense(sq)), 0.04, accuracy: 0.002)
+    }
 }

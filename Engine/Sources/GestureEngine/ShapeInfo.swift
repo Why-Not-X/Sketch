@@ -24,6 +24,13 @@ struct ShapeInfo {
     var extent: Float = 0
     /// Area enclosed by the path closed back to its start (shoelace), square points.
     var area: Float = 0
+    /// The tightest closure of the path: the smallest distance between a point near its
+    /// start and a point near its end. Unlike `closeGap`, an end that overshoots past
+    /// the start (or a start drawn a little inside the shape) still closes.
+    var loopGap: Float = .greatestFiniteMagnitude
+    /// Area of the loop between those two points, square points.
+    var loopArea: Float = 0
+    var loopLength: Float = 0
 
     var turns: Float { abs(sweep) / (2 * .pi) }
 
@@ -52,6 +59,30 @@ struct ShapeInfo {
             twiceArea += a.x * b.y - b.x * a.y
         }
         s.area = abs(twiceArea) / 2
+
+        // Closure with overshoot: compare the first and last 35% of the path, sampled
+        // to at most ~120 points each, so a fat-finger overshoot or crossing still closes.
+        let head = max(1, Int(Float(n) * 0.35)), stride = max(1, head / 120)
+        var bi = 0, bj = n - 1
+        var i = 0
+        while i < head {
+            var j = n - 1
+            while j >= n - head && j > i {
+                let d = hypot(p[j].x - p[i].x, p[j].y - p[i].y)
+                if d < s.loopGap { s.loopGap = d; bi = i; bj = j }
+                j -= stride
+            }
+            i += stride
+        }
+        if bj > bi + 2 {
+            var loopTwice: Float = 0
+            for k in bi...bj {
+                let a = p[k], b = p[k == bj ? bi : k + 1]
+                loopTwice += a.x * b.y - b.x * a.y
+                if k > bi { s.loopLength += hypot(a.x - p[k - 1].x, a.y - p[k - 1].y) }
+            }
+            s.loopArea = abs(loopTwice) / 2
+        }
 
         // Radius statistics and swept angle around the centroid.
         var sumR: Float = 0, sumR2: Float = 0

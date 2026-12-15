@@ -174,15 +174,15 @@
    "effects": [
     {
      "kind": "orb",
-     "radius": 95,
-     "startRadius": 14,
+     "radius": 150,
+     "startRadius": 40,
      "intensity": 1.0,
      "color": "glow",
      "radiusScale": {
       "source": "magnitude",
       "inMin": 0.4,
       "inMax": 2.5,
-      "outMin": 0.45,
+      "outMin": 0.6,
       "outMax": 1.0
      },
      "intensityScale": {
@@ -195,7 +195,7 @@
     },
     {
      "kind": "motesInward",
-     "radius": 95,
+     "radius": 150,
      "count": 14,
      "intensity": 0.5,
      "color": "sparkle"
@@ -655,8 +655,8 @@
    "effects": [
     {
      "kind": "orb",
-     "radius": 60,
-     "startRadius": 45,
+     "radius": 100,
+     "startRadius": 75,
      "intensity": 0.9,
      "color": "glow",
      "persistence": "Ambient"
@@ -990,8 +990,8 @@
    "effects": [
     {
      "kind": "orb",
-     "radius": 34,
-     "startRadius": 10,
+     "radius": 55,
+     "startRadius": 30,
      "intensity": 0.9,
      "color": "glow",
      "at": "origin",

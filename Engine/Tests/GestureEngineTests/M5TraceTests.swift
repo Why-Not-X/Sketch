@@ -73,6 +73,22 @@ final class M5TraceTests: XCTestCase {
         XCTAssertTrue(out.has(.g7, .ended), "the outline stays as ink")
     }
 
+    func testG29OvershootPastStartStillFills() {
+        // Fingers rarely stop on the start: this one runs 60 pt past it along the top.
+        let square: [(Float, Float)] = [(100, 100), (300, 100), (300, 300), (100, 300), (100, 100), (160, 100)]
+        var b = TraceBuilder(); b.path(at: 0, points: square, duration: 1.2)
+        let e = runTrace(b.events).first(.g29, .fired)
+        XCTAssertNotNil(e)
+        XCTAssertEqual(e!.magnitude, 40000, accuracy: 2500, "area of the loop, not the overshoot")
+    }
+
+    func testG29StartInsideCrossingStillFills() {
+        // Starts a little inside the shape and ends crossing over the first side.
+        let shape: [(Float, Float)] = [(130, 130), (130, 100), (300, 100), (300, 300), (100, 300), (100, 120), (150, 120)]
+        var b = TraceBuilder(); b.path(at: 0, points: shape, duration: 1.2)
+        XCTAssertTrue(runTrace(b.events).has(.g29, .fired))
+    }
+
     func testG29NearMissOpenShape() {
         let open: [(Float, Float)] = [(100, 100), (300, 100), (300, 300), (100, 300), (100, 180)]
         var b = TraceBuilder(); b.path(at: 0, points: open, duration: 1.0)

@@ -438,3 +438,17 @@ On request, both fades are slower:
 - **Shape unravel:** 1.8 s (was 1.1 s).
 
 The settings are `StrokeFade.delay`, `StrokeFade.duration` and `ShapeUnravel.duration`. The 168 tests still pass.
+
+## v2.4 First device-testing fixes (2026-12-15)
+
+Reported from the first phone testing: shape fill unreliable, jagged corners on fills, the hold orb hidden under the finger, and features that seem to stop working after a while.
+
+Fixed:
+- **Closing a shape (G29):** it used to need the stroke to end within 28 pt of its start. Now it finds the tightest closure near the two ends, so overshooting past the start or crossing over it still closes. The allowed gap is now 36 pt.
+- **Fill corners:** the fill used the whole stroke, including any overshoot. The outline then crossed itself, triangulation failed, and the fallback (a fan from the center) drew spikes at concave corners. Now only the loop is filled, thinned to evenly spaced points (slow-finger duplicate samples used to trip triangulation too).
+- **Hold orb (G5):** about 150 pt across at full size (was 95), and it starts at 40 pt (was 14) so it shows around a fingertip right away. The hold-drag orb (G14) is now 100 pt (was 60), and the orbit core (G21) 55 pt (was 34).
+- `docs/GESTURES.md`: the full gesture library with a notes column, for device review.
+
+Ran: 172 unit tests (new: overshoot, crossing start, clean L-shape and square fills). In the Simulator, a square that overshot its start by 100 pt filled cleanly with square corners. A 2 s hold fired G5 and G6. The orb's new size was not screenshotted, because the tool can't capture mid-hold.
+
+Not fixed, needs details: features stopping after a while ("fatigue"). The code paths checked so far have no clear cause: touch slots, gesture state, the particle budget and haptics recovery. Palm rejection ignores any touch whose contact radius is over 40 pt, which a flat or wide fingertip may reach. That's a suspect, but it's unconfirmed.

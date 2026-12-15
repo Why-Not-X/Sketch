@@ -57,10 +57,10 @@ EFFECTS = {
   {"kind":"pulse","radius":90,"startRadius":8,"duration":8,"thickness":3,"intensity":0.9,"color":"glow","easing":"easeOut",
    "persistence":"Long","replaces":True,"perTouch":False}],
  "G5": [
-  {"kind":"orb","radius":95,"startRadius":14,"intensity":1.0,"color":"glow",
-   "radiusScale":{"source":"magnitude","inMin":0.4,"inMax":2.5,"outMin":0.45,"outMax":1.0},
+  {"kind":"orb","radius":150,"startRadius":40,"intensity":1.0,"color":"glow",
+   "radiusScale":{"source":"magnitude","inMin":0.4,"inMax":2.5,"outMin":0.6,"outMax":1.0},
    "intensityScale":{"source":"magnitude","inMin":0.4,"inMax":2.0,"outMin":0.5,"outMax":1.0}},
-  {"kind":"motesInward","radius":95,"count":14,"intensity":0.5,"color":"sparkle"}],
+  {"kind":"motesInward","radius":150,"count":14,"intensity":0.5,"color":"sparkle"}],
  "G6": [
   {"kind":"shockwave","radius":280,"startRadius":20,"duration":1.1,"thickness":7,"intensity":1.0,"color":"glow","easing":"fastThenSlow",
    "radiusScale":{"source":"magnitude","inMin":0.4,"inMax":2.0,"outMin":0.5,"outMax":1.0},
@@ -101,7 +101,7 @@ EFFECTS = {
   {"kind":"launch","radius":220,"duration":1.2,"count":22,"intensity":1.0,"color":"sparkle","spawnOn":"end",
    "radiusScale":{"source":"magnitude","inMin":20,"inMax":300,"outMin":0.4,"outMax":1.6}}],
  "G14": [
-  {"kind":"orb","radius":60,"startRadius":45,"intensity":0.9,"color":"glow","persistence":"Ambient"},
+  {"kind":"orb","radius":100,"startRadius":75,"intensity":0.9,"color":"glow","persistence":"Ambient"},
   {"kind":"trail","radius":10,"count":40,"intensity":0.45,"color":"glow","persistence":"Ambient"},
   {"kind":"pull","radius":130,"intensity":0.28,"persistence":"Ambient"}],
  "G15": [
@@ -134,7 +134,7 @@ EFFECTS = {
   {"kind":"orbitSwarm","radius":110,"duration":2.8,"count":36,"intensity":0.8,"color":"sparkle",
    "radiusScale":{"source":"size","inMin":30,"inMax":200,"outMin":0.6,"outMax":1.4}}],
  "G21": [
-  {"kind":"orb","radius":34,"startRadius":10,"intensity":0.9,"color":"glow","at":"origin","persistence":"Ambient"},
+  {"kind":"orb","radius":55,"startRadius":30,"intensity":0.9,"color":"glow","at":"origin","persistence":"Ambient"},
   {"kind":"trail","radius":9,"count":50,"intensity":0.55,"color":"sparkle","persistence":"Ambient"},
   {"kind":"ring","radius":100,"startRadius":100,"duration":2.5,"thickness":3,"intensity":0.8,"color":"glow","easing":"linear","at":"origin","spawnOn":"end",
    "radiusScale":{"source":"size","inMin":0,"inMax":100,"outMin":0,"outMax":1}},

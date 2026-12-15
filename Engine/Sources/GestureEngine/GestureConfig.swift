@@ -65,7 +65,7 @@ public struct GestureConfig: Codable, Equatable, Sendable {
     public var edgeZone: Float = 20
     public var strokeHitRadius: Float = 16              // assumed: how close a tap must land to ink
     public var crossingSpacing: Float = 18              // assumed: min travel between two G28 crossings
-    public var closeShapeMaxGap: Float = 28             // assumed: end within this of the start
+    public var closeShapeMaxGap: Float = 36             // end within this of the start (raised from 28 after device testing)
     public var closeShapeMinLength: Float = 150         // assumed
     public var closeShapeMinArea: Float = 2500          // assumed, square points
     public var idleDelay: Double = 5
