@@ -452,3 +452,15 @@ Fixed:
 Ran: 172 unit tests (new: overshoot, crossing start, clean L-shape and square fills). In the Simulator, a square that overshot its start by 100 pt filled cleanly with square corners. A 2 s hold fired G5 and G6. The orb's new size was not screenshotted, because the tool can't capture mid-hold.
 
 Not fixed, needs details: features stopping after a while ("fatigue"). The code paths checked so far have no clear cause: touch slots, gesture state, the particle budget and haptics recovery. Palm rejection ignores any touch whose contact radius is over 40 pt, which a flat or wide fingertip may reach. That's a suspect, but it's unconfirmed.
+
+## v2.5 Self-healing touches ("fatigue")
+
+Report: the flick fireball (G8) stopped working after a while, and only a relaunch brought it back.
+
+Found: the gesture engine has no state that wears out. A new long-session test runs 120 rounds of mixed gestures, including touches iOS cancels, and every flick still fires. What a relaunch does reset is touch bookkeeping. If iOS ever fails to deliver a touch's end, the app keeps counting a finger that isn't there. Every later stroke then looks like part of a multi-finger gesture, and single-finger gestures like the flick and shapes stop firing.
+
+Fixed: on every touch-down the app compares its own touches with the ones iOS reports as down, and cancels any stale one. The app heals itself on the next touch.
+
+Diagnostics: the HUD (Debug builds) now shows `fingers N · stale cleared M`. If gestures stop again, a non-zero `fingers` with nothing touching the screen, or a growing `stale cleared`, confirms this was the cause. If both read 0 while flicks still fail, the cause is elsewhere.
+
+Not verified on a device: the lost-touch case can't be produced in the Simulator.

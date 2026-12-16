@@ -49,7 +49,7 @@ final class CanvasView: UIView {
         controller.resize(to: bounds.size, scale: Float(scale))
         let inset = safeAreaInsets
         // Leaves the top-right corner to the controls.
-        hud.frame = CGRect(x: inset.left + 12, y: inset.top + 8, width: bounds.width - inset.left - inset.right - 190, height: 120)
+        hud.frame = CGRect(x: inset.left + 12, y: inset.top + 8, width: bounds.width - inset.left - inset.right - 190, height: 220)
     }
 
     // R8: opt out of iPadOS three-finger editing gestures (undo/redo swipe, copy/paste

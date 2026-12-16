@@ -11,12 +11,17 @@ final class TouchInput {
     private(set) var queue = ContiguousArray<TouchEvent>()
     private(set) var droppedEvents = 0
     private var slots = [ObjectIdentifier?](repeating: nil, count: 32)
+    /// Last event sent for each slot, so a stale touch can be cancelled where it was.
+    private var lastEvent = [TouchEvent?](repeating: nil, count: 32)
+    /// Stale touches cleaned up so far (shown in the HUD).
+    private(set) var staleTouchesCleared = 0
 
     init() {
         queue.reserveCapacity(Self.capacity)
     }
 
     func handle(_ touches: Set<UITouch>, event: UIEvent?, phase: TouchPhase, in view: UIView) {
+        if phase == .began, let all = event?.allTouches { cancelStale(all, keeping: touches) }
         for touch in touches {
             guard let id = slot(for: touch, create: phase == .began) else { continue }
             if phase == .moved {
@@ -33,6 +38,7 @@ final class TouchInput {
             }
             if phase == .ended || phase == .cancelled {
                 slots[Int(id)] = nil
+                lastEvent[Int(id)] = nil
             }
         }
     }
@@ -67,6 +73,29 @@ final class TouchInput {
     private func push(_ e: TouchEvent) {
         guard queue.count < Self.capacity else { droppedEvents += 1; return }
         queue.append(e)
+        if !e.isPredicted, Int(e.touchID) < lastEvent.count { lastEvent[Int(e.touchID)] = e }
+    }
+
+    /// Device report: features stopped working until a relaunch. If UIKit ever fails to
+    /// deliver a touch's end, its slot stays taken and the gesture engine keeps counting
+    /// a finger that isn't there, so every later stroke looks multi-finger and single-
+    /// finger gestures (flick, shapes) stop firing. On each touch-down, any slot whose
+    /// touch UIKit no longer reports as down is cancelled, so the app heals itself.
+    private func cancelStale(_ all: Set<UITouch>, keeping new: Set<UITouch>) {
+        var live = Set<ObjectIdentifier>()
+        for t in all where t.phase != .ended && t.phase != .cancelled { live.insert(ObjectIdentifier(t)) }
+        for t in new { live.insert(ObjectIdentifier(t)) }
+        for i in slots.indices {
+            guard let key = slots[i], !live.contains(key) else { continue }
+            if var e = lastEvent[i] {
+                e.phase = .cancelled
+                e.isPredicted = false
+                push(e)
+            }
+            slots[i] = nil
+            lastEvent[i] = nil
+            staleTouchesCleared += 1
+        }
     }
 
     private func slot(for touch: UITouch, create: Bool) -> UInt16? {

@@ -393,7 +393,12 @@ final class CanvasController: NSObject, CAMetalDisplayLinkDelegate, InkHitTestin
             DispatchQueue.main.async { perf.presented(at: presentedTime) }
         }
         hudFrames += 1
-        if Diagnostics.enabled && hudFrames % 20 == 0 { latency.note = gestureText + "\n" + perf.hudLine }
+        if Diagnostics.enabled && hudFrames % 20 == 0 {
+            // Fingers the engine thinks are down, and stale touches cleaned up: if
+            // gestures stop working, this shows whether a lost touch was the cause.
+            let touches = "fingers \(engine.fingersDown) · stale cleared \(input.staleTouchesCleared)"
+            latency.note = gestureText + "\n" + touches + "\n" + perf.hudLine
+        }
     }
 
     // MARK: Gestures → ink and responses
